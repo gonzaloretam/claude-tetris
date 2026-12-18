@@ -25,6 +25,7 @@ Verificación = jugar en navegador.
   - Puntuación: `LINE_SCORES[n] * level`; soft drop +1/fila, hard drop +2/celda. Nivel = `floor(lines/10)+1`; `dropInterval = max(100, 1000-(level-1)*90)`.
 - `skins.js` (se carga antes de `game.js`): `SKINS = { retro, neon, pastel, pixel }`, única fuente de colores de piezas; cada skin tiene `label`, `colors` (índices 1–8) y `drawBlock(context, px, py, size, color)`, que no debe tocar `globalAlpha` (lo fija `game.js` para el fantasma). `applySkin(id)` en `game.js` fija `data-skin` en `<html>`, guarda la clave `skin` y redibuja; los colores de página van en `[data-skin="…"]` de `style.css`. `alwaysDark` (neon) deshabilita el switch de tema sin cambiar `data-theme`.
 - `style.css`: tema oscuro; overlay se oculta con clase `.hidden`.
+- `records.js`: records en `localStorage` (clave `records`) y pantalla de inicio `#start-screen`. Se carga antes que `game.js` y comparte scope global. `game.js` lo llama desde `lockPiece` (`trackCombo`), `endGame` (`showGameOverRecords`) e `init` (`startRecordsGame`, que guarda el record pendiente). Al cargar no hay partida: `gameOver = true` y `current`/`next` sin definir hasta pulsar Jugar. Nombres siempre con `textContent`.
 
 ## Invariantes / gotchas
 
