@@ -4,18 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - light blue
-  '#ffb74d', // L - orange
-  '#b0bec5', // Tuerca - gris metálico
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -42,8 +30,10 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 
 let gridColor = '#22222e';
+let activeSkin = SKINS.retro;
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -174,14 +164,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save(); // las skins pueden dejar sombras u otros estilos activos
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  activeSkin.drawBlock(context, x * size, y * size, size, activeSkin.colors[colorIndex]);
+  context.restore();
 }
 
 function drawGrid() {
@@ -321,6 +307,41 @@ document.addEventListener('keydown', e => {
   }
   updateHUD();
 });
+
+function applySkin(id) {
+  // hasOwnProperty: descarta ids inválidos y claves heredadas como "constructor"
+  const skinId = Object.prototype.hasOwnProperty.call(SKINS, id) ? id : 'retro';
+  activeSkin = SKINS[skinId];
+  document.documentElement.dataset.skin = skinId;
+  try { localStorage.setItem('skin', skinId); } catch (e) {}
+  skinSelect.value = skinId;
+  // data-theme no se toca: la preferencia vuelve al salir de la skin
+  themeToggle.disabled = Boolean(activeSkin.alwaysDark);
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  // el loop está cancelado en pausa/game over: redibujar a mano
+  if (current && next) { draw(); drawNext(); }
+}
+
+for (const [id, skin] of Object.entries(SKINS)) skinSelect.add(new Option(skin.label, id));
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // devuelve las flechas al juego
+});
+// Cerrar el desplegable sin elegir otra skin no dispara change y el foco se queda
+// en el select: si se abrió con el puntero y ya está cerrado, la tecla es del juego.
+let skinSelectByPointer = false;
+skinSelect.addEventListener('pointerdown', () => { skinSelectByPointer = true; });
+skinSelect.addEventListener('blur', () => { skinSelectByPointer = false; });
+skinSelect.addEventListener('keydown', e => {
+  if (skinSelectByPointer && CSS.supports('selector(:open)') && !skinSelect.matches(':open')) {
+    e.preventDefault();
+    skinSelect.blur();
+    return;
+  }
+  e.stopPropagation(); // con el foco aquí, las teclas no mueven la pieza
+  if (e.code === 'Escape') skinSelect.blur();
+});
+applySkin(document.documentElement.dataset.skin);
 
 restartBtn.addEventListener('click', init);
 themeToggle.addEventListener('click', () => {
