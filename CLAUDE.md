@@ -24,6 +24,7 @@ Verificación = jugar en navegador.
   - Rotación: `rotateCW` (transpuesta + reverso) con kicks horizontales `[0,-1,1,-2,2]` en `tryRotate`.
   - Puntuación: `LINE_SCORES[n] * level`; soft drop +1/fila, hard drop +2/celda. Nivel = `floor(lines/10)+1`; `dropInterval = max(100, 1000-(level-1)*90)`.
 - `style.css`: tema oscuro; overlay se oculta con clase `.hidden`.
+- `records.js`: records en `localStorage` (clave `records`) y pantalla de inicio `#start-screen`. Se carga antes que `game.js` y comparte scope global. `game.js` lo llama desde `lockPiece` (`trackCombo`), `endGame` (`showGameOverRecords`) e `init` (`startRecordsGame`, que guarda el record pendiente). Al cargar no hay partida: `gameOver = true` y `current`/`next` sin definir hasta pulsar Jugar. Nombres siempre con `textContent`.
 
 ## Invariantes / gotchas
 

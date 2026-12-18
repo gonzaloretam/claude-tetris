@@ -151,8 +151,10 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const linesBefore = lines;
   merge();
   clearLines();
+  trackCombo(lines > linesBefore);
   spawn();
 }
 
@@ -244,6 +246,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverRecords();
 }
 
 function togglePause() {
@@ -291,6 +294,7 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
+  startRecordsGame();
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
@@ -329,4 +333,5 @@ themeToggle.addEventListener('click', () => {
 });
 
 applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-init();
+gameOver = true; // sin partida hasta pulsar Jugar: bloquea teclas y pausa
+showStartScreen();
