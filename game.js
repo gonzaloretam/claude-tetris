@@ -120,8 +120,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = gameStartLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -250,16 +250,87 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
-    overlay.classList.add('hidden');
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
+
+// ---- Menú de pausa ----
+const pauseMenu = document.getElementById('pause-menu');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const startLevelInput = document.getElementById('start-level');
+const startLevelValue = document.getElementById('start-level-value');
+const pauseMenuItems = [resumeBtn, pauseRestartBtn, pauseControlsBtn, startLevelInput];
+
+let startLevel = 1;     // elegido en el menú; se aplica en la próxima init()
+let gameStartLevel = 1; // con el que empezó la partida en curso
+
+// teclas pulsadas desde que se cerró el menú; la repetición de cualquier otra
+// viene de una tecla mantenida desde antes y no debe mover la pieza
+const freshKeys = new Set();
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+function showPauseControls(visible) {
+  pauseControls.hidden = !visible;
+  pauseControlsBtn.setAttribute('aria-expanded', String(visible));
+}
+
+function openPauseMenu() {
+  showPauseControls(false);
+  startLevelInput.value = startLevel;
+  startLevelValue.textContent = startLevel;
+  pauseMenu.classList.remove('hidden');
+  resumeBtn.focus();
+}
+
+function closePauseMenu() {
+  // sin foco residual, Space no reactiva un botón durante la partida
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+  freshKeys.clear();
+}
+
+function isStaleRepeat(e) {
+  if (!e.repeat) freshKeys.add(e.code);
+  if (freshKeys.has(e.code)) return false;
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); // evita scroll
+  return true;
+}
+
+document.addEventListener('keydown', e => {
+  if (!paused) return;
+  // una tecla mantenida no debe activar botones del menú
+  if (e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) {
+    e.preventDefault();
+    return;
+  }
+  if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
+  const focused = document.activeElement;
+  if (focused !== document.body && !pauseMenu.contains(focused)) return;
+  e.preventDefault();
+  const count = pauseMenuItems.length;
+  const index = pauseMenuItems.indexOf(focused);
+  const target = e.code === 'ArrowDown' ? index + 1 : Math.max(index, 0) - 1;
+  pauseMenuItems[(target + count) % count].focus();
+});
+
+resumeBtn.addEventListener('click', togglePause);
+pauseRestartBtn.addEventListener('click', init);
+pauseControlsBtn.addEventListener('click', () => showPauseControls(pauseControls.hidden));
+startLevelInput.addEventListener('input', () => {
+  startLevel = Number(startLevelInput.value);
+  startLevelValue.textContent = startLevel;
+});
 
 function loop(ts) {
   const dt = ts - lastTime;
@@ -282,10 +353,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = gameStartLevel = startLevel;
   paused = false;
+  closePauseMenu();
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -297,8 +369,9 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) togglePause(); return; }
   if (paused || gameOver) return;
+  if (isStaleRepeat(e)) return;
   if (e.code.startsWith('Arrow')) e.preventDefault();
   switch (e.code) {
     case 'ArrowLeft':

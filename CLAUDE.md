@@ -17,12 +17,12 @@ Verificación = jugar en navegador.
 
 ## Arquitectura
 
-- `index.html`: DOM fijo (canvas `#board` 300×600, `#next-canvas` 120×120, HUD `#score/#lines/#level`, `#overlay` reutilizado para PAUSA y GAME OVER). `game.js` obtiene todos los elementos por id al cargar; renombrar ids rompe el JS.
+- `index.html`: DOM fijo (canvas `#board` 300×600, `#next-canvas` 120×120, HUD `#score/#lines/#level`, `#pause-menu` para la pausa, `#overlay` solo para GAME OVER). `game.js` obtiene todos los elementos por id al cargar; renombrar ids rompe el JS.
 - `game.js`: toda la lógica, estado en variables globales de módulo (`board`, `current`, `next`, `score`, `level`, `paused`, `gameOver`, `dropInterval`, `animId`…). `init()` resetea todo y también es el handler del botón reiniciar.
   - Tablero: matriz `ROWS×COLS`; celda = `0` o índice de color 1–8. Las matrices de `PIECES` usan ese mismo índice como valor, así que el valor de celda = tipo de pieza = índice en `COLORS`.
   - Ciclo: `loop` (rAF) acumula `dropAccum` hasta `dropInterval` → baja pieza o `lockPiece()` (`merge` → `clearLines` → `spawn`). `spawn` con colisión inmediata → `endGame()`.
   - Rotación: `rotateCW` (transpuesta + reverso) con kicks horizontales `[0,-1,1,-2,2]` en `tryRotate`.
-  - Puntuación: `LINE_SCORES[n] * level`; soft drop +1/fila, hard drop +2/celda. Nivel = `floor(lines/10)+1`; `dropInterval = max(100, 1000-(level-1)*90)`.
+  - Puntuación: `LINE_SCORES[n] * level`; soft drop +1/fila, hard drop +2/celda. Nivel = `gameStartLevel + floor(lines/10)`; `dropIntervalFor(level) = max(100, 1000-(level-1)*90)`. `startLevel` (selector del menú de pausa) solo se copia a `gameStartLevel` en `init()`.
 - `style.css`: tema oscuro; overlay se oculta con clase `.hidden`.
 
 ## Invariantes / gotchas
