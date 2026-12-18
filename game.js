@@ -309,8 +309,8 @@ document.addEventListener('keydown', e => {
 });
 
 function applySkin(id) {
-  // hasOwn: descarta ids inválidos y claves heredadas como "constructor"
-  const skinId = Object.hasOwn(SKINS, id) ? id : 'retro';
+  // hasOwnProperty: descarta ids inválidos y claves heredadas como "constructor"
+  const skinId = Object.prototype.hasOwnProperty.call(SKINS, id) ? id : 'retro';
   activeSkin = SKINS[skinId];
   document.documentElement.dataset.skin = skinId;
   try { localStorage.setItem('skin', skinId); } catch (e) {}
@@ -327,7 +327,17 @@ skinSelect.addEventListener('change', () => {
   applySkin(skinSelect.value);
   skinSelect.blur(); // devuelve las flechas al juego
 });
+// Cerrar el desplegable sin elegir otra skin no dispara change y el foco se queda
+// en el select: si se abrió con el puntero y ya está cerrado, la tecla es del juego.
+let skinSelectByPointer = false;
+skinSelect.addEventListener('pointerdown', () => { skinSelectByPointer = true; });
+skinSelect.addEventListener('blur', () => { skinSelectByPointer = false; });
 skinSelect.addEventListener('keydown', e => {
+  if (skinSelectByPointer && CSS.supports('selector(:open)') && !skinSelect.matches(':open')) {
+    e.preventDefault();
+    skinSelect.blur();
+    return;
+  }
   e.stopPropagation(); // con el foco aquí, las teclas no mueven la pieza
   if (e.code === 'Escape') skinSelect.blur();
 });

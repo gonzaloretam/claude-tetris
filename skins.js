@@ -18,6 +18,17 @@ const PIXEL_TEXTURE = [
   '.DDDDDD',
 ];
 
+// Rectángulo redondeado con arcTo: roundRect() falta en navegadores no tan viejos
+function traceRoundedRect(context, x, y, w, h, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + w, y, x + w, y + h, radius);
+  context.arcTo(x + w, y + h, x, y + h, radius);
+  context.arcTo(x, y + h, x, y, radius);
+  context.arcTo(x, y, x + w, y, radius);
+  context.closePath();
+}
+
 const SKINS = {
   retro: {
     label: 'Retro',
@@ -82,19 +93,16 @@ const SKINS = {
     ],
     drawBlock(context, px, py, size, color) {
       context.fillStyle = color;
-      context.beginPath();
-      context.roundRect(px + 1, py + 1, size - 2, size - 2, size * 0.28);
+      traceRoundedRect(context, px + 1, py + 1, size - 2, size - 2, size * 0.28);
       context.fill();
-      // contorno suave para que se distinga también sobre fondo claro
-      context.strokeStyle = 'rgba(70,50,110,0.25)';
+      // contorno para que bloques y fantasma se distingan sobre fondo claro
+      context.strokeStyle = 'rgba(70,50,110,0.5)';
       context.lineWidth = 1;
-      context.beginPath();
-      context.roundRect(px + 1.5, py + 1.5, size - 3, size - 3, size * 0.26);
+      traceRoundedRect(context, px + 1.5, py + 1.5, size - 3, size - 3, size * 0.26);
       context.stroke();
       // brillo
       context.fillStyle = 'rgba(255,255,255,0.45)';
-      context.beginPath();
-      context.roundRect(px + size * 0.22, py + size * 0.16, size * 0.56, size * 0.14, size * 0.07);
+      traceRoundedRect(context, px + size * 0.22, py + size * 0.16, size * 0.56, size * 0.14, size * 0.07);
       context.fill();
     },
   },
