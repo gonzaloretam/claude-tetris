@@ -261,6 +261,7 @@ function togglePause() {
 
 // ---- Menú de pausa ----
 const pauseMenu = document.getElementById('pause-menu');
+const gameContainer = document.querySelector('.game-container');
 const resumeBtn = document.getElementById('resume-btn');
 const pauseRestartBtn = document.getElementById('pause-restart-btn');
 const pauseControlsBtn = document.getElementById('pause-controls-btn');
@@ -289,6 +290,7 @@ function openPauseMenu() {
   showPauseControls(false);
   startLevelInput.value = startLevel;
   startLevelValue.textContent = startLevel;
+  gameContainer.inert = true; // el foco no puede salir a los controles tapados
   pauseMenu.classList.remove('hidden');
   resumeBtn.focus();
 }
@@ -297,6 +299,7 @@ function closePauseMenu() {
   // sin foco residual, Space no reactiva un botón durante la partida
   if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
   pauseMenu.classList.add('hidden');
+  gameContainer.inert = false;
   freshKeys.clear();
 }
 
@@ -315,11 +318,9 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
-  const focused = document.activeElement;
-  if (focused !== document.body && !pauseMenu.contains(focused)) return;
   e.preventDefault();
   const count = pauseMenuItems.length;
-  const index = pauseMenuItems.indexOf(focused);
+  const index = pauseMenuItems.indexOf(document.activeElement);
   const target = e.code === 'ArrowDown' ? index + 1 : Math.max(index, 0) - 1;
   pauseMenuItems[(target + count) % count].focus();
 });
