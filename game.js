@@ -4,18 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - light blue
-  '#ffb74d', // L - orange
-  '#b0bec5', // Tuerca - gris metálico
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -42,8 +30,10 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 
 let gridColor = '#22222e';
+let activeSkin = SKINS.retro;
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -120,8 +110,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = gameStartLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -151,8 +141,10 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const linesBefore = lines;
   merge();
   clearLines();
+  trackCombo(lines > linesBefore);
   spawn();
 }
 
@@ -174,14 +166,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save(); // las skins pueden dejar sombras u otros estilos activos
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  activeSkin.drawBlock(context, x * size, y * size, size, activeSkin.colors[colorIndex]);
+  context.restore();
 }
 
 function drawGrid() {
@@ -244,22 +232,95 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverRecords();
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
-    overlay.classList.add('hidden');
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
+
+// ---- Menú de pausa ----
+const pauseMenu = document.getElementById('pause-menu');
+const gameContainer = document.querySelector('.game-container');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const startLevelInput = document.getElementById('start-level');
+const startLevelValue = document.getElementById('start-level-value');
+const pauseMenuItems = [resumeBtn, pauseRestartBtn, pauseControlsBtn, startLevelInput];
+
+let startLevel = 1;     // elegido en el menú; se aplica en la próxima init()
+let gameStartLevel = 1; // con el que empezó la partida en curso
+
+// teclas pulsadas desde que se cerró el menú; la repetición de cualquier otra
+// viene de una tecla mantenida desde antes y no debe mover la pieza
+const freshKeys = new Set();
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+function showPauseControls(visible) {
+  pauseControls.hidden = !visible;
+  pauseControlsBtn.setAttribute('aria-expanded', String(visible));
+}
+
+function openPauseMenu() {
+  showPauseControls(false);
+  startLevelInput.value = startLevel;
+  startLevelValue.textContent = startLevel;
+  gameContainer.inert = true; // el foco no puede salir a los controles tapados
+  pauseMenu.classList.remove('hidden');
+  resumeBtn.focus();
+}
+
+function closePauseMenu() {
+  // sin foco residual, Space no reactiva un botón durante la partida
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+  gameContainer.inert = false;
+  freshKeys.clear();
+}
+
+function isStaleRepeat(e) {
+  if (!e.repeat) freshKeys.add(e.code);
+  if (freshKeys.has(e.code)) return false;
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); // evita scroll
+  return true;
+}
+
+document.addEventListener('keydown', e => {
+  if (!paused) return;
+  // una tecla mantenida no debe activar botones del menú
+  if (e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) {
+    e.preventDefault();
+    return;
+  }
+  if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
+  e.preventDefault();
+  const count = pauseMenuItems.length;
+  const index = pauseMenuItems.indexOf(document.activeElement);
+  const target = e.code === 'ArrowDown' ? index + 1 : Math.max(index, 0) - 1;
+  pauseMenuItems[(target + count) % count].focus();
+});
+
+resumeBtn.addEventListener('click', togglePause);
+pauseRestartBtn.addEventListener('click', init);
+pauseControlsBtn.addEventListener('click', () => showPauseControls(pauseControls.hidden));
+startLevelInput.addEventListener('input', () => {
+  startLevel = Number(startLevelInput.value);
+  startLevelValue.textContent = startLevel;
+});
 
 function loop(ts) {
   const dt = ts - lastTime;
@@ -282,23 +343,26 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = gameStartLevel = startLevel;
   paused = false;
+  closePauseMenu();
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
+  startRecordsGame();
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) togglePause(); return; }
   if (paused || gameOver) return;
+  if (isStaleRepeat(e)) return;
   if (e.code.startsWith('Arrow')) e.preventDefault();
   switch (e.code) {
     case 'ArrowLeft':
@@ -322,6 +386,41 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
+function applySkin(id) {
+  // hasOwnProperty: descarta ids inválidos y claves heredadas como "constructor"
+  const skinId = Object.prototype.hasOwnProperty.call(SKINS, id) ? id : 'retro';
+  activeSkin = SKINS[skinId];
+  document.documentElement.dataset.skin = skinId;
+  try { localStorage.setItem('skin', skinId); } catch (e) {}
+  skinSelect.value = skinId;
+  // data-theme no se toca: la preferencia vuelve al salir de la skin
+  themeToggle.disabled = Boolean(activeSkin.alwaysDark);
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  // el loop está cancelado en pausa/game over: redibujar a mano
+  if (current && next) { draw(); drawNext(); }
+}
+
+for (const [id, skin] of Object.entries(SKINS)) skinSelect.add(new Option(skin.label, id));
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // devuelve las flechas al juego
+});
+// Cerrar el desplegable sin elegir otra skin no dispara change y el foco se queda
+// en el select: si se abrió con el puntero y ya está cerrado, la tecla es del juego.
+let skinSelectByPointer = false;
+skinSelect.addEventListener('pointerdown', () => { skinSelectByPointer = true; });
+skinSelect.addEventListener('blur', () => { skinSelectByPointer = false; });
+skinSelect.addEventListener('keydown', e => {
+  if (skinSelectByPointer && CSS.supports('selector(:open)') && !skinSelect.matches(':open')) {
+    e.preventDefault();
+    skinSelect.blur();
+    return;
+  }
+  e.stopPropagation(); // con el foco aquí, las teclas no mueven la pieza
+  if (e.code === 'Escape') skinSelect.blur();
+});
+applySkin(document.documentElement.dataset.skin);
+
 restartBtn.addEventListener('click', init);
 themeToggle.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
@@ -329,4 +428,5 @@ themeToggle.addEventListener('click', () => {
 });
 
 applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-init();
+gameOver = true; // sin partida hasta pulsar Jugar: bloquea teclas y pausa
+showStartScreen();

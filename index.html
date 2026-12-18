@@ -8,11 +8,14 @@
     try {
       document.documentElement.dataset.theme =
         localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.skin = localStorage.getItem('skin') || 'retro';
     } catch (e) {
       document.documentElement.dataset.theme = 'dark';
+      document.documentElement.dataset.skin = 'retro';
     }
   </script>
   <link rel="stylesheet" href="style.css" />
+  <script src="skins.js"></script>
 </head>
 <body>
   <div class="wrapper">
@@ -46,7 +49,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
 
@@ -56,18 +59,69 @@
             <span id="theme-label">Modo claro</span>
           </button>
         </div>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select"></select>
+        </div>
       </aside>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="menu-box">
+        <h2 id="pause-title" class="menu-title">PAUSA</h2>
+        <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
+        <button id="pause-restart-btn" class="menu-btn" type="button">Reiniciar</button>
+        <button id="pause-controls-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <div id="pause-controls" class="controls menu-controls" hidden>
+          <ul>
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa / reanudar</li>
+          </ul>
+        </div>
+        <div class="menu-level">
+          <label for="start-level">Nivel inicial</label>
+          <output id="start-level-value" for="start-level">1</output>
+          <input id="start-level" type="range" min="1" max="10" step="1" value="1" aria-describedby="start-level-hint" />
+          <small id="start-level-hint">Se aplica en la próxima partida</small>
+        </div>
+      </div>
     </div>
 
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="overlay-records" class="records" hidden>
+          <div id="overlay-records-view" class="records-view"></div>
+          <form id="record-form" class="record-form" hidden>
+            <label for="record-name">¡Entraste en el top 5! Escribe tu nombre</label>
+            <div class="record-form-row">
+              <input id="record-name" type="text" maxlength="12" placeholder="Jugador" autocomplete="off" spellcheck="false" />
+              <button class="records-btn" type="submit">Guardar</button>
+            </div>
+          </form>
+          <button class="records-reset" type="button">Borrar records</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay hidden">
+      <div class="overlay-box">
+        <div class="records">
+          <div id="start-records" class="records-view"></div>
+          <button class="records-reset" type="button">Borrar records</button>
+        </div>
+        <button id="play-btn" class="records-btn" type="button">Jugar</button>
       </div>
     </div>
   </div>
 
+  <script src="records.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
