@@ -8,11 +8,14 @@
     try {
       document.documentElement.dataset.theme =
         localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.skin = localStorage.getItem('skin') || 'retro';
     } catch (e) {
       document.documentElement.dataset.theme = 'dark';
+      document.documentElement.dataset.skin = 'retro';
     }
   </script>
   <link rel="stylesheet" href="style.css" />
+  <script src="skins.js"></script>
 </head>
 <body>
   <div class="wrapper">
@@ -55,6 +58,11 @@
             <span class="switch-track"><span class="switch-thumb"></span></span>
             <span id="theme-label">Modo claro</span>
           </button>
+        </div>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select"></select>
         </div>
       </aside>
     </div>
